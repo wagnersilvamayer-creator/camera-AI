@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CAMERA IA" />
+  <title>CAMERA IA — Streetwear</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: rgba(14, 17, 22, 0.88);
+      --surface-2: rgba(24, 29, 38, 0.94);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.68);
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.22);
+      --border: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #000;
+      overflow: hidden;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      position: relative;
+      z-index: 20;
+      padding: calc(env(safe-area-inset-top) + 10px) 16px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0));
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+    }
+
+    .brand-badge {
+      background: var(--cyan);
+      color: #000;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan-soft);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* VIEWFINDER LIMPO */
+    .viewfinder-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      margin: 4px 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #090b0e;
+    }
+
+    .viewfinder-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      transition: all 0.28s ease;
+    }
+
+    .viewfinder-frame.ratio-3-4 {
+      aspect-ratio: 3 / 4;
+      height: auto;
+      max-height: 100%;
+    }
+
+    .viewfinder-frame.ratio-16-9 {
+      aspect-ratio: 9 / 16;
+      height: auto;
+      max-height: 100%;
+    }
+
+    video, .fallback-bg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .fallback-bg {
+      background:
+        radial-gradient(circle at 70% 25%, rgba(0, 229, 255, 0.12), transparent 45%),
+        linear-gradient(160deg, #151921 0%, #090b0f 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .fallback-bg p {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 280px;
+      line-height: 1.4;
+    }
+
+    .retry-cam-btn {
+      margin-top: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+
+    .grid-overlay.show { display: grid; }
+    .grid-cell {
+      border-right: 0.5px solid rgba(255, 255, 255, 0.18);
+      border-bottom: 0.5px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .take-lock-box {
+      position: absolute;
+      inset: 14% 12%;
+      pointer-events: none;
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      transition: all 0.25s ease;
+    }
+
+    .take-lock-box.locked {
+      border: 1.5px solid var(--cyan);
+      box-shadow: inset 0 0 24px rgba(0, 229, 255, 0.08);
+    }
+
+    .corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--cyan);
+      border-style: solid;
+      opacity: 0.85;
+    }
+    .corner.tl { top: -1px; left: -1px; border-width: 2.5px 0 0 2.5px; border-top-left-radius: 10px; }
+    .corner.tr { top: -1px; right: -1px; border-width: 2.5px 2.5px 0 0; border-top-right-radius: 10px; }
+    .corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2.5px 2.5px; border-bottom-left-radius: 10px; }
+    .corner.br { bottom: -1px; right: -1px; border-width: 0 2.5px 2.5px 0; border-bottom-right-radius: 10px; }
+
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #fff;
+    }
+
+    .pill strong { color: var(--cyan); font-weight: 600; }
+
+    .hud-right-controls {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .mini-chip {
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .mini-chip.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .direction-banner {
+      position: absolute;
+      bottom: 44px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 10px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      pointer-events: auto;
+    }
+
+    .direction-text { color: #fff; line-height: 1.3; }
+    .direction-text span { color: var(--cyan); font-weight: 600; }
+
+    .lock-btn {
+      background: transparent;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .lock-btn.locked {
+      background: var(--cyan);
+      color: #000;
+    }
+
+    .zoom-bar {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .zoom-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .zoom-btn.active {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--cyan);
+    }
+
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 72px;
+      font-weight: 800;
+      color: var(--cyan);
+      text-shadow: 0 0 24px rgba(0, 229, 255, 0.5);
+    }
+
+    .countdown-overlay.show { display: flex; }
+
+    /* GALERIA DE POSES */
+    .pose-drawer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      transition: max-height 0.25s ease, opacity 0.25s ease, padding 0.25s ease;
+      max-height: 145px;
+      opacity: 1;
+    }
+
+    .pose-drawer.collapsed {
+      max-height: 0;
+      opacity: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      overflow: hidden;
+      border-top: none;
+    }
+
+    .pose-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pose-header strong { color: var(--text); font-weight: 700; }
+    .pose-active-tip { color: var(--cyan); font-weight: 600; text-transform: none; letter-spacing: 0; }
+
+    .pose-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .pose-list::-webkit-scrollbar { display: none; }
+
+    .pose-card {
+      flex: 0 0 74px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .pose-card.active {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.09);
+    }
+
+    .pose-card svg {
+      width: 34px;
+      height: 44px;
+      stroke: #fff;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .pose-card.active svg { stroke: var(--cyan); }
+
+    .pose-label {
+      font-size: 9.5px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 68px;
+    }
+
+    .pose-card.active .pose-label { color: var(--text); font-weight: 600; }
+
+    /* BOTTOM CONTROLS */
+    .bottom-controls {
+      background: #000;
+      padding: 8px 18px calc(env(safe-area-inset-bottom) + 12px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modes-row {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+
+    .mode-item {
+      cursor: pointer;
+      padding-bottom: 3px;
+      border-bottom: 2px solid transparent;
+    }
+
+    .mode-item.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+    }
+
+    .shutter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+    }
+
+    .thumb-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: #141820;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .thumb-btn.has-photo img { display: block; }
+    .thumb-btn.has-photo span { display: none; }
+    .thumb-btn span { font-size: 10px; color: var(--muted); }
+
+    .shutter-outer {
+      width: 72px;
+      height: 72px;
+      border-radius: 999px;
+      border: 3px solid #fff;
+      padding: 4px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.18s ease;
+    }
+
+    .shutter-outer.armed { border-color: var(--cyan); }
+    .shutter-outer:active { transform: scale(0.93); }
+
+    .shutter-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: #fff;
+      transition: background 0.18s ease;
+    }
+
+    .shutter-outer.armed .shutter-inner { background: var(--cyan); }
+
+    .switch-cam-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .switch-cam-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    /* TELA PÓS-CAPTURA HQ */
+    .review-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #000;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px);
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .review-modal.show { display: flex; }
+
+    .review-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .review-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .review-btn.save {
+      background: var(--cyan);
+      color: #000;
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .review-meta {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .review-meta strong {
+      display: block;
+      font-size: 13px;
+      color: #fff;
+      letter-spacing: 0.8px;
+    }
+
+    .review-img-wrap {
+      flex: 1;
+      margin: 12px 0;
+      border-radius: 16px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: #0b0e13;
+    }
+
+    .review-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .looks-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .look-chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .look-chip.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="brand-title">
+        <span>CAMERA</span>
+        <span class="brand-badge">IA</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnTimer" class="icon-btn active" title="Temporizador Selfie (3s)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9.5 2h5"/></svg>
+        </button>
+        <button id="btnGrid" class="icon-btn" title="Grade">
+          <svg viewBox="0 0 24 24"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+        </button>
+        <button id="btnPosesToggle" class="icon-btn active" title="Galeria de Poses">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="viewfinder-wrap">
+      <div id="viewfinderFrame" class="viewfinder-frame ratio-3-4">
+        <video id="video" autoplay playsinline muted></video>
+        <div id="fallbackBg" class="fallback-bg" style="display:none;">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="1.8">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          <p id="camStatusText">Ative a câmera no navegador (HTTPS ou localhost) para usar ao vivo.</p>
+          <button id="btnRetryCam" class="retry-cam-btn">Ativar Câmera</button>
+        </div>
+
+        <div id="gridOverlay" class="grid-overlay">
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        </div>
+
+        <div id="takeLockBox" class="take-lock-box">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+        </div>
+
+        <div class="hud-top">
+          <div class="hud-pills">
+            <div class="pill"><span>LUZ:</span> <strong id="hudLight">ANALISANDO</strong></div>
+            <div class="pill"><span>ESTILO:</span> <strong id="hudStyle">STREETWEAR URBANO</strong></div>
+          </div>
+          <div class="hud-right-controls">
+            <button id="btnRatio" class="mini-chip active">3:4</button>
+            <button id="btnSceneCycle" class="mini-chip">CENA: RUA</button>
+          </div>
+        </div>
+
+        <div class="direction-banner">
+          <div class="direction-text">
+            <span id="dirTitle">TAKE (3s):</span> <span id="dirMsg">Apoie-se de leve e leve uma mão à nuca/cabelo.</span>
+          </div>
+          <button id="btnLockTake" class="lock-btn">TRAVAR TAKE</button>
+        </div>
+
+        <div class="zoom-bar">
+          <button class="zoom-btn active" data-zoom="1">1x</button>
+          <button class="zoom-btn" data-zoom="1.25">1.25x</button>
+          <button class="zoom-btn" data-zoom="1.5">1.5x</button>
+        </div>
+
+        <div id="countdownOverlay" class="countdown-overlay">3</div>
+      </div>
+    </main>
+
+    <section id="poseDrawer" class="pose-drawer">
+      <div class="pose-header">
+        <strong>GALERIA DE POSES</strong>
+        <span id="poseTip" class="pose-active-tip">Mão atrás da cabeça • Encosto de rua/parede</span>
+      </div>
+      <div id="poseList" class="pose-list"></div>
+    </section>
+
+    <footer class="bottom-controls">
+      <div class="modes-row">
+        <div class="mode-item active" data-mode="SELFIE">SELFIE IA</div>
+        <div class="mode-item" data-mode="FOTO">FOTO</div>
+        <div class="mode-item" data-mode="RETRATO">RETRATO</div>
+      </div>
+
+      <div class="shutter-row">
+        <button id="btnLastPhoto" class="thumb-btn" title="Última foto">
+          <span>FOTO</span>
+          <img id="thumbImg" alt="Última captura" />
+        </button>
+
+        <div id="shutterBtn" class="shutter-outer armed" title="Disparar">
+          <div class="shutter-inner"></div>
+        </div>
+
+        <button id="btnSwitchCam" class="switch-cam-btn" title="Trocar câmera">
+          <svg viewBox="0 0 24 24"><path d="M20 7h-3l-2-3H9L7 7H4a2 2 0 0 0-2 2
